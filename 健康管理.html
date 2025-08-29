@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>肝臓いたわり食事管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+        body { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- アイコンコンポーネント ---
+        const CalendarIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
+        const SettingsIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+        const PlusCircleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>;
+        const TrashIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>;
+        const RefreshCwIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>;
+        const HomeIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
+
+        // --- データ定義 ---
+        const foodData = {
+            staple: [ { name: '白米', scorePer100g: 0 }, { name: '玄米・もち麦', scorePer100g: 7 }, { name: 'パン類', scorePer100g: -10 }, { name: '麺類', scorePer100g: -10 } ],
+            ingredients: [ { name: '鶏むね・ささみ', scorePer100g: 15 }, { name: '青魚(サバ等)', scorePer100g: 15 }, { name: '白身魚', scorePer100g: 10 }, { name: '豚ヒレ・赤身肉', scorePer100g: 5 }, { name: '豆腐・納豆', scorePer100g: 15 }, { name: '卵', scorePer100g: 10 }, { name: '豚バラ・脂身多い肉', scorePer100g: -20 }, { name: '加工肉(ベーコン等)', scorePer100g: -25 }, { name: '緑黄色野菜', scorePer100g: 15 }, { name: '淡色野菜', scorePer100g: 10 }, { name: 'きのこ類', scorePer100g: 15 }, { name: '海藻類', scorePer100g: 15 } ],
+            cookingMethods: [ { name: '生・蒸す・茹でる', score: 10 }, { name: '焼く', score: 5 }, { name: '炒める', score: -10 }, { name: '揚げる', score: -30 } ],
+            drinks: [ { name: '水・お茶', score: 5 }, { name: '牛乳・豆乳', score: 5 }, { name: '甘い飲み物', score: -25 }, { name: 'ハイボール等(2杯迄)', score: -20 }, { name: 'ビール・日本酒/3杯以上', score: -40 } ],
+        };
+
+        // --- スコア計算ロジック ---
+        const getScoreBreakdown = (meal) => {
+            if (!meal) return { total: 0, breakdown: [] };
+            const breakdown = [];
+            let total = 0;
+
+            if (meal.staple && meal.staple.grams > 0) {
+                const stapleData = foodData.staple.find(f => f.name === meal.staple.name);
+                if (stapleData) {
+                    const score = Math.round((stapleData.scorePer100g * meal.staple.grams) / 100);
+                    total += score;
+                    breakdown.push({ item: `${meal.staple.name} ${meal.staple.grams}g`, score });
+                }
+            }
+
+            meal.dishes?.forEach((dish, index) => {
+                if (dish.ingredients.length > 0 && dish.cookingMethod && dish.grams > 0) {
+                    const methodData = foodData.cookingMethods.find(c => c.name === dish.cookingMethod);
+                    const methodScore = methodData?.score || 0;
+                    
+                    let ingredientsScore = 0;
+                    dish.ingredients.forEach(ingredientName => {
+                        const ingredientData = foodData.ingredients.find(f => f.name === ingredientName);
+                        if (ingredientData) {
+                            const perIngredientGrams = dish.grams / dish.ingredients.length;
+                            ingredientsScore += (ingredientData.scorePer100g * perIngredientGrams) / 100;
+                        }
+                    });
+                    
+                    const dishScore = Math.round(ingredientsScore + methodScore);
+                    total += dishScore;
+                    breakdown.push({ item: `おかず${index + 1} (${dish.ingredients.join(', ')} ${dish.grams}g / ${dish.cookingMethod})`, score: dishScore });
+                }
+            });
+
+            meal.drinks?.forEach(drinkName => {
+                const drinkData = foodData.drinks.find(d => d.name === drinkName);
+                if (drinkData) {
+                    total += drinkData.score;
+                    breakdown.push({ item: drinkName, score: drinkData.score });
+                }
+            });
+
+            return { total: Math.round(total), breakdown };
+        };
+
+        const toDateString = (date) => date.toISOString().split('T')[0];
+
+        // --- コンポーネント ---
+        const MealInput = ({ mealData, onUpdate }) => {
+            const [meal, setMeal] = React.useState(mealData || { staple: { name: '', grams: 150 }, dishes: [], drinks: [] });
+            React.useEffect(() => { setMeal(mealData || { staple: { name: '', grams: 150 }, dishes: [], drinks: [] }); }, [mealData]);
+
+            const updateMeal = (updatedMeal) => { setMeal(updatedMeal); onUpdate(updatedMeal); };
+            
+            const handleStapleNameToggle = (name) => updateMeal({ ...meal, staple: { ...meal.staple, name: meal.staple.name === name ? '' : name } });
+            const handleStapleGramsChange = (grams) => updateMeal({ ...meal, staple: { ...meal.staple, grams: parseInt(grams) || 0 } });
+            const handleDrinkToggle = (drink) => updateMeal({ ...meal, drinks: meal.drinks.includes(drink) ? meal.drinks.filter(d => d !== drink) : [...meal.drinks, drink] });
+            const addDish = () => updateMeal({ ...meal, dishes: [...meal.dishes, { ingredients: [], cookingMethod: '', grams: 200 }] });
+            const removeDish = (index) => updateMeal({ ...meal, dishes: meal.dishes.filter((_, i) => i !== index) });
+            const handleDishUpdate = (index, updatedDish) => {
+                const newDishes = [...meal.dishes];
+                newDishes[index] = updatedDish;
+                updateMeal({ ...meal, dishes: newDishes });
+            };
+            const resetMeal = () => updateMeal({ staple: { name: '', grams: 150 }, dishes: [], drinks: [] });
+
+            return (
+                <div className="space-y-4">
+                    <div className="flex justify-end"><button onClick={resetMeal} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"><RefreshCwIcon />リセット</button></div>
+                    <div>
+                        <h4 className="font-semibold text-gray-600 mb-2">主食</h4>
+                        <div className="flex flex-wrap gap-2">
+                            {foodData.staple.map(item => <button key={item.name} onClick={() => handleStapleNameToggle(item.name)} className={`px-3 py-1 text-sm rounded-full transition ${meal.staple.name === item.name ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}>{item.name}</button>)}
+                        </div>
+                        {meal.staple.name && <input type="number" value={meal.staple.grams} onChange={(e) => handleStapleGramsChange(e.target.value)} className="mt-2 w-24 p-1 border rounded" placeholder="グラム" />}
+                    </div>
+                    <div>
+                        <h4 className="font-semibold text-gray-600 mb-2">おかず</h4>
+                        <div className="space-y-3">{meal.dishes.map((dish, index) => <DishInput key={index} dishData={dish} onUpdate={(updated) => handleDishUpdate(index, updated)} onRemove={() => removeDish(index)} />)}</div>
+                        <button onClick={addDish} className="mt-2 flex items-center gap-2 text-blue-600 font-semibold text-sm"><PlusCircleIcon /> おかずを追加</button>
+                    </div>
+                    <div>
+                        <h4 className="font-semibold text-gray-600 mb-2">飲み物</h4>
+                        <div className="flex flex-wrap gap-2">{foodData.drinks.map(item => <button key={item.name} onClick={() => handleDrinkToggle(item.name)} className={`px-3 py-1 text-sm rounded-full transition ${meal.drinks.includes(item.name) ? 'bg-yellow-500 text-white' : 'bg-gray-200'}`}>{item.name}</button>)}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const DishInput = ({ dishData, onUpdate, onRemove }) => {
+            const handleIngredientToggle = (ingredient) => onUpdate({ ...dishData, ingredients: dishData.ingredients.includes(ingredient) ? dishData.ingredients.filter(i => i !== ingredient) : [...dishData.ingredients, ingredient] });
+            const handleCookingMethodToggle = (method) => onUpdate({ ...dishData, cookingMethod: dishData.cookingMethod === method ? '' : method });
+            const handleGramsChange = (grams) => onUpdate({ ...dishData, grams: parseInt(grams) || 0 });
+
+            return (
+                <div className="bg-gray-50 p-3 rounded-lg border">
+                    <div className="flex justify-between items-start">
+                        <input type="number" value={dishData.grams} onChange={(e) => handleGramsChange(e.target.value)} className="w-24 p-1 border rounded mb-2" placeholder="グラム" />
+                        <button onClick={onRemove} className="text-red-500 hover:text-red-700 flex-shrink-0 ml-2"><TrashIcon /></button>
+                    </div>
+                    <p className="text-sm font-medium text-gray-500 mb-2">食材 (複数可)</p>
+                    <div className="flex flex-wrap gap-2 mb-3">{foodData.ingredients.map(item => <button key={item.name} onClick={() => handleIngredientToggle(item.name)} className={`px-2 py-1 text-xs rounded-full transition ${dishData.ingredients.includes(item.name) ? 'bg-green-500 text-white' : 'bg-gray-200'}`}>{item.name}</button>)}</div>
+                    <p className="text-sm font-medium text-gray-500 mb-2">調理法</p>
+                    <div className="flex flex-wrap gap-2">{foodData.cookingMethods.map(item => <button key={item.name} onClick={() => handleCookingMethodToggle(item.name)} className={`px-2 py-1 text-xs rounded-full transition ${dishData.cookingMethod === item.name ? 'bg-red-500 text-white' : 'bg-gray-200'}`}>{item.name}</button>)}</div>
+                </div>
+            );
+        };
+
+        const ScoreBreakdown = ({ breakdown, totalScore, settings }) => {
+            const grade = getGrade(totalScore, settings.thresholds);
+            return (
+                <div className="bg-white p-4 rounded-lg shadow">
+                    <h3 className="font-bold text-lg mb-2 text-center">この食事のスコア</h3>
+                    <div className={`text-center p-2 rounded-lg text-white ${grade.colorClass}`}>
+                        <span className="text-4xl font-bold">{totalScore}</span> 点 ({grade.grade}判定)
+                    </div>
+                    <ul className="mt-3 space-y-1 text-sm">
+                        {breakdown.map((item, index) => (
+                            <li key={index} className="flex justify-between border-b pb-1">
+                                <span className="text-gray-600">{item.item}</span>
+                                <span className={`font-semibold ${item.score > 0 ? 'text-green-600' : 'text-red-600'}`}>{item.score > 0 ? '+' : ''}{item.score}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            );
+        };
+
+        const InputScreen = ({ records, setRecords, selectedDate, setSelectedDate, settings }) => {
+            const [activeMealType, setActiveMealType] = React.useState('breakfast');
+            const dateString = toDateString(selectedDate);
+            const dailyData = records[dateString] || {};
+
+            const handleDateChange = (days) => {
+                const newDate = new Date(selectedDate);
+                newDate.setDate(selectedDate.getDate() + days);
+                setSelectedDate(newDate);
+            };
+
+            const handleMealUpdate = (mealData) => {
+                const newRecords = { ...records };
+                if (!newRecords[dateString]) newRecords[dateString] = {};
+                if (!mealData || (!mealData.staple.name && mealData.dishes.length === 0 && mealData.drinks.length === 0)) {
+                    delete newRecords[dateString][activeMealType];
+                    if (Object.keys(newRecords[dateString]).length === 0) delete newRecords[dateString];
+                } else {
+                    newRecords[dateString][activeMealType] = mealData;
+                }
+                setRecords(newRecords);
+            };
+
+            const currentMealData = dailyData[activeMealType];
+            const { total, breakdown } = getScoreBreakdown(currentMealData);
+            const mealTypes = [ { key: 'breakfast', label: '朝食' }, { key: 'lunch', label: '昼食' }, { key: 'dinner', label: '夕食' } ];
+
+            return (
+                <div className="p-4 space-y-4 animate-fade-in">
+                    <div className="flex items-center justify-between bg-white p-2 rounded-lg shadow">
+                        <button onClick={() => handleDateChange(-1)} className="p-2 rounded-full hover:bg-gray-100">◀</button>
+                        <h2 className="text-lg font-bold text-gray-700">{selectedDate.toLocaleDateString('ja-JP')} ({['日','月','火','水','木','金','土'][selectedDate.getDay()]})</h2>
+                        <button onClick={() => handleDateChange(1)} className="p-2 rounded-full hover:bg-gray-100">▶</button>
+                    </div>
+                    <div className="flex border-b">
+                        {mealTypes.map(({key, label}) => (
+                            <button key={key} onClick={() => setActiveMealType(key)} className={`flex-1 py-2 text-center font-semibold transition ${activeMealType === key ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500'}`}>
+                                {label} {dailyData[key] && '✓'}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow">
+                        <MealInput mealData={currentMealData} onUpdate={handleMealUpdate} />
+                    </div>
+                    {breakdown.length > 0 && <ScoreBreakdown breakdown={breakdown} totalScore={total} settings={settings} />}
+                </div>
+            );
+        };
+
+        const CalendarScreen = ({ records, settings, setSelectedDate, setActiveScreen }) => {
+            const [currentMonth, setCurrentMonth] = React.useState(new Date());
+            const changeMonth = (amount) => {
+                const newMonth = new Date(currentMonth);
+                newMonth.setMonth(currentMonth.getMonth() + amount);
+                setCurrentMonth(newMonth);
+            };
+
+            const renderCalendar = () => {
+                const year = currentMonth.getFullYear();
+                const month = currentMonth.getMonth();
+                const firstDay = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const weeks = [];
+                let week = Array(7).fill(null);
+
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayIndex = (firstDay + i - 1) % 7;
+                    const date = new Date(year, month, i);
+                    const dateStr = toDateString(date);
+                    const dayData = records[dateStr];
+                    let dailyGrade = null;
+                    if (dayData) {
+                        const dailyScore = getScoreBreakdown(dayData.breakfast).total + getScoreBreakdown(dayData.lunch).total + getScoreBreakdown(dayData.dinner).total;
+                        dailyGrade = getGrade(dailyScore, settings.thresholds);
+                    }
+                    week[dayIndex] = (
+                        <td key={i} className="p-1 border text-center" onClick={() => { setSelectedDate(date); setActiveScreen('input'); }}>
+                            <div className={`w-full h-20 flex flex-col justify-between p-1 rounded cursor-pointer ${dailyGrade ? `${dailyGrade.colorClass} text-white` : 'bg-white hover:bg-gray-100'}`}>
+                                <span className={`font-bold ${dailyGrade ? 'text-white' : 'text-gray-700'}`}>{i}</span>
+                                {dailyGrade && <span className="text-2xl font-bold">{dailyGrade.grade}</span>}
+                            </div>
+                        </td>
+                    );
+                    if (dayIndex === 6 || i === daysInMonth) {
+                        weeks.push(<tr key={weeks.length}>{week}</tr>);
+                        week = Array(7).fill(null).map((_, idx) => <td key={idx} className="p-1 border"></td>);
+                    }
+                }
+                return weeks;
+            };
+
+            return (
+                <div className="p-4 animate-fade-in">
+                    <h2 className="text-2xl font-bold text-center text-gray-700 mb-4">記録カレンダー</h2>
+                    <div className="flex items-center justify-between bg-white p-2 rounded-lg shadow mb-4">
+                        <button onClick={() => changeMonth(-1)} className="p-2 rounded-full hover:bg-gray-100">◀</button>
+                        <h3 className="text-lg font-bold text-gray-700">{currentMonth.getFullYear()}年 {currentMonth.getMonth() + 1}月</h3>
+                        <button onClick={() => changeMonth(1)} className="p-2 rounded-full hover:bg-gray-100">▶</button>
+                    </div>
+                    <table className="w-full table-fixed border-collapse">
+                        <thead><tr>{['日','月','火','水','木','金','土'].map(d => <th key={d} className="p-2 border bg-gray-100 text-sm">{d}</th>)}</tr></thead>
+                        <tbody>{renderCalendar()}</tbody>
+                    </table>
+                </div>
+            );
+        };
+
+        const SettingsScreen = ({ settings, setSettings }) => {
+            const handleThresholdChange = (grade, value) => {
+                const newThresholds = { ...settings.thresholds, [grade]: parseInt(value) };
+                setSettings({ ...settings, thresholds: newThresholds });
+            };
+            return (
+                <div className="p-4 animate-fade-in space-y-6">
+                    <h2 className="text-2xl font-bold text-center text-gray-700">設定</h2>
+                    <div className="bg-white p-4 rounded-lg shadow">
+                        <h3 className="font-bold text-gray-600 mb-4">判定スコア基準（1日の合計点）</h3>
+                        <div className="space-y-4">
+                            {Object.entries(settings.thresholds).map(([grade, value]) => (
+                                <div key={grade}>
+                                    <label className="flex justify-between items-center font-semibold text-gray-700"><span>{grade}判定 (最低スコア)</span><span className="px-2 py-1 bg-blue-100 text-blue-800 rounded">{value}点</span></label>
+                                    <input type="range" min="-150" max="150" value={value} onChange={(e) => handleThresholdChange(grade, e.target.value)} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const getGrade = (score, thresholds) => {
+            if (score >= thresholds.S) return { grade: 'S', colorClass: 'bg-gradient-to-br from-amber-400 to-yellow-500' };
+            if (score >= thresholds.A) return { grade: 'A', colorClass: 'bg-gradient-to-br from-green-500 to-emerald-600' };
+            if (score >= thresholds.B) return { grade: 'B', colorClass: 'bg-gradient-to-br from-blue-500 to-indigo-600' };
+            if (score >= thresholds.C) return { grade: 'C', colorClass: 'bg-gradient-to-br from-orange-500 to-amber-600' };
+            return { grade: 'D', colorClass: 'bg-gradient-to-br from-red-600 to-rose-700' };
+        };
+
+        // --- メインのAppコンポーネント ---
+        const App = () => {
+            const [activeScreen, setActiveScreen] = React.useState('input');
+            const [records, setRecords] = React.useState({});
+            const [selectedDate, setSelectedDate] = React.useState(new Date());
+            const [settings, setSettings] = React.useState({ thresholds: { S: 50, A: 25, B: 0, C: -30 } });
+
+            React.useEffect(() => {
+                try {
+                    const savedRecords = localStorage.getItem('liverHealthRecords_v4_records');
+                    if (savedRecords) setRecords(JSON.parse(savedRecords));
+                    const savedSettings = localStorage.getItem('liverHealthRecords_v4_settings');
+                    if (savedSettings) setSettings(JSON.parse(savedSettings));
+                } catch (error) { console.error("Failed to load data", error); }
+            }, []);
+
+            React.useEffect(() => { localStorage.setItem('liverHealthRecords_v4_records', JSON.stringify(records)); }, [records]);
+            React.useEffect(() => { localStorage.setItem('liverHealthRecords_v4_settings', JSON.stringify(settings)); }, [settings]);
+
+            const renderScreen = () => {
+                switch (activeScreen) {
+                    case 'input': return <InputScreen records={records} setRecords={setRecords} selectedDate={selectedDate} setSelectedDate={setSelectedDate} settings={settings} />;
+                    case 'calendar': return <CalendarScreen records={records} settings={settings} setSelectedDate={setSelectedDate} setActiveScreen={setActiveScreen} />;
+                    case 'settings': return <SettingsScreen settings={settings} setSettings={setSettings} />;
+                    default: return <InputScreen records={records} setRecords={setRecords} selectedDate={selectedDate} setSelectedDate={setSelectedDate} settings={settings} />;
+                }
+            };
+
+            const NavItem = ({ screen, label, icon }) => (
+                <button onClick={() => setActiveScreen(screen)} className={`flex-1 flex flex-col items-center justify-center p-2 transition ${activeScreen === screen ? 'text-blue-600' : 'text-gray-500'}`}>
+                    {icon}
+                    <span className="text-xs">{label}</span>
+                </button>
+            );
+
+            return (
+                <div className="w-full max-w-md mx-auto bg-gray-100 min-h-screen font-sans flex flex-col">
+                    <header className="bg-white shadow-md p-4 sticky top-0 z-10">
+                         <h1 className="text-xl font-bold text-center text-gray-800">肝臓いたわり食事管理 v4</h1>
+                    </header>
+                    <main className="flex-grow overflow-y-auto pb-20">{renderScreen()}</main>
+                    <footer className="fixed bottom-0 left-0 right-0 w-full max-w-md mx-auto bg-white border-t border-gray-200 flex z-10">
+                        <NavItem screen="input" label="入力" icon={<HomeIcon />} />
+                        <NavItem screen="calendar" label="カレンダー" icon={<CalendarIcon />} />
+                        <NavItem screen="settings" label="設定" icon={<SettingsIcon />} />
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
